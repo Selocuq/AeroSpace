@@ -1,0 +1,11 @@
+# Local working reports, drafts & raw files (add selectively when ready)
+*.docx
+*.tmp
+~$*
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+.venv/
+tinkercad.jpeg
+Implementation/

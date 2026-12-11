@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroSpace — Dormitory Air Quality & Ventilation Cueing</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #111a2e;
+      --surface-2: #17233d;
+      --border: #243456;
+      --text: #e6edf7;
+      --muted: #98a9c4;
+      --accent: #38bdf8;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --crit: #ef4444;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #13213e 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 4rem;
+    }
+
+    .container {
+      width: min(980px, 92%);
+      margin: 0 auto;
+    }
+
+    /* Header / Hero */
+    header {
+      padding: 3.2rem 0 2.2rem;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 6vw, 3rem);
+      letter-spacing: -0.02em;
+      margin-bottom: 0.65rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      max-width: 640px;
+      margin: 0 auto 1.6rem;
+      font-size: 1.02rem;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.72rem 1.2rem;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.94rem;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.92; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #071222;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* Sections */
+    section {
+      margin-top: 2.2rem;
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      margin-bottom: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.2rem;
+    }
+
+    .card h3 {
+      font-size: 1.02rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* Placeholder boxes */
+    .placeholder {
+      margin-top: 0.75rem;
+      padding: 1.4rem 1rem;
+      border: 1.5px dashed #3b5384;
+      border-radius: 10px;
+      background: rgba(23, 35, 61, 0.55);
+      color: #8fb4e8;
+      text-align: center;
+      font-size: 0.88rem;
+    }
+
+    /* Status pills */
+    .tiers {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.9rem;
+    }
+
+    .tier {
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top-width: 4px;
+    }
+    .tier.good { border-top-color: var(--good); }
+    .tier.warn { border-top-color: var(--warn); }
+    .tier.crit { border-top-color: var(--crit); }
+
+    .tier strong {
+      display: block;
+      margin-bottom: 0.3rem;
+      font-size: 0.98rem;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.72rem 0.95rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    code {
+      background: rgba(56, 189, 248, 0.12);
+      color: #bae6fd;
+      padding: 0.12rem 0.38rem;
+      border-radius: 5px;
+      font-size: 0.85em;
+    }
+
+    /* LCD mockup */
+    .lcd-box {
+      font-family: "Courier New", monospace;
+      background: #0d3b66;
+      color: #e0f2fe;
+      border: 3px solid #1e293b;
+      border-radius: 8px;
+      padding: 0.7rem 0.9rem;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      letter-spacing: 0.06em;
+      margin-top: 0.65rem;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.4rem;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- =========================================================
+         DÜZENLEME NOTU: Aşağıdaki [PLACEHOLDER] linklerini proje
+         tamamlandığında kendi GitHub / YouTube / PDF linklerinizle
+         değiştirmeniz yeterlidir.
+    ========================================================== -->
+    <header>
+      <span class="badge">GLB 300 • Group 8 • Abdullah Gül University</span>
+      <h1>AeroSpace</h1>
+      <p class="subtitle">
+        Affordable, room-level microclimate monitoring and ventilation cueing prototype
+        designed to make invisible indoor air stagnation visible in student dormitories.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/Selocuq/AeroSpace" target="_blank" rel="noopener">
+          View Code on GitHub
+        </a>
+        <!-- PLACEHOLDER: Poster PDF'i docs/assets/poster.pdf içine koyup linki aktif edin -->
+        <a class="btn btn-secondary" href="#poster-section">
+          Project Poster (PDF)
+        </a>
+        <a class="btn btn-secondary" href="#videos">
+          Demo &amp; Setup Videos
+        </a>
+      </div>
+    </header>
+
+    <!-- 1. DEMO & SETUP VIDEOS -->
+    <section id="videos">
+      <h2>🎬 Demo &amp; Setup Videos</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Working Prototype Demo</h3>
+          <p>Live sensor triggering, LCD alert instructions, and push-button snooze / mode switching.</p>
+          <div class="placeholder">
+            [PLACEHOLDER: YouTube Unlisted video embed veya linki]<br />
+            <code>https://youtu.be/PLACEHOLDER_DEMO</code>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Circuit Assembly &amp; Wiring</h3>
+          <p>Step-by-step overview of Arduino Uno, MQ-135, DHT11, 1602A I2C LCD, buzzer, and power bank setup.</p>
+          <div class="placeholder">
+            [PLACEHOLDER: YouTube Unlisted video embed veya linki]<br />
+            <code>https://youtu.be/PLACEHOLDER_SETUP</code>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Dormitory Ventilation Trial</h3>
+          <p>Real-room air stagnation buildup and 15-minute cross-ventilation recovery test.</p>
+          <div class="placeholder">
+            [PLACEHOLDER: YouTube Unlisted video embed veya linki]<br />
+            <code>https://youtu.be/PLACEHOLDER_TRIAL</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. HOW IT WORKS: THRESHOLDS & CUEING -->
+    <section id="logic">
+      <h2>⚙️ Tiered Alerting &amp; Cueing Logic</h2>
+      <div class="tiers">
+        <div class="tier good">
+          <strong>🟢 NORMAL (GOOD)</strong>
+          <p>MQ-135 &lt; <code>B + 60</code>, Temp <code>19–25°C</code>, RH <code>35–60%</code>. Buzzer silent.</p>
+          <div class="lcd-box">AIR:GOOD  AQ:265
+23.5C  47%   [N]</div>
+        </div>
+        <div class="tier warn">
+          <strong>🟡 ELEVATED (WARN)</strong>
+          <p>MQ-135 <code>B + 60..139</code> or comfort bounds exceeded. Visual LCD cue only (no buzzer disruption).</p>
+          <div class="lcd-box">AIR: HEAVY
+AQ:340 (+76) [N]</div>
+        </div>
+        <div class="tier crit">
+          <strong>🔴 CRITICAL (VENTILATE!)</strong>
+          <p>MQ-135 &ge; <code>B + 140</code>, Temp <code>&lt;17 / &ge;28°C</code>, or RH <code>&lt;30 / &ge;70%</code>. Gentle burst buzzer + LCD action cue.</p>
+          <div class="lcd-box">! STALE AIR !
+OPEN WINDOW 10m</div>
+        </div>
+      </div>
+
+      <div class="grid" style="margin-top: 1rem;">
+        <div class="card">
+          <h3>🔊 Distinct Buzzer Cueing Patterns</h3>
+          <p>
+            Never rings continuously — fires 1 short burst, repeats every 5 min (30 s in demo mode), and auto-silences after 4 reminders while the LCD keeps the alert visible.<br />
+            • <strong>3 short beeps:</strong> Gas / Stale Air (MQ-135)<br />
+            • <strong>2 short beeps:</strong> Humidity out of bounds<br />
+            • <strong>1 long beep:</strong> Temperature out of bounds
+          </p>
+        </div>
+        <div class="card">
+          <h3>🔘 Single-Button Controls</h3>
+          <p>
+            • <strong>Short press (&lt;1s):</strong> Snooze active alarm (15 min) or cycle 3 LCD views (Main / Tip / Stats &amp; Vent Timer)<br />
+            • <strong>Long press (1.5s):</strong> Switch mode — <code>[N] Normal</code>, <code>[W] Winter Burst</code>, <code>[Q] Quiet</code><br />
+            • <strong>Very long press (4s):</strong> Start/stop 15-min ventilation recovery timer (tracks &ge;40% drop)
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. HARDWARE & PINOUT -->
+    <section id="hardware">
+      <h2>🛠️ Hardware Architecture &amp; Verified Pinout</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Arduino Uno Pin</th>
+              <th>Role / Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>MQ-135 Gas Sensor</td>
+              <td><code>A0</code></td>
+              <td>Relative indoor air stagnation (10-sample rolling avg, calibrated baseline <code>B</code>)</td>
+            </tr>
+            <tr>
+              <td>DHT11 Climate Sensor</td>
+              <td><code>D2</code></td>
+              <td>Temperature &amp; relative humidity (<code>10 kΩ</code> pull-up, configurable thermal offset)</td>
+            </tr>
+            <tr>
+              <td>1602A 16×2 I2C LCD</td>
+              <td><code>A4</code> (SDA), <code>A5</code> (SCL)</td>
+              <td>I2C address <code>0x27</code> — real-time readings, mode status &amp; ventilation cues</td>
+            </tr>
+            <tr>
+              <td>Active Piezo Buzzer</td>
+              <td><code>D6</code></td>
+              <td>Non-blocking intermittent audible cueing patterns</td>
+            </tr>
+            <tr>
+              <td>Tactile Push Button</td>
+              <td><code>D7</code></td>
+              <td><code>INPUT_PULLUP</code> — snooze, screen cycling, mode &amp; ventilation timer</td>
+            </tr>
+            <tr>
+              <td>Power Supply</td>
+              <td>USB / Power Bank</td>
+              <td>Standalone portable operation (settings persisted in EEPROM)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. PHOTOS & POSTER -->
+    <section id="poster-section">
+      <h2>🖼️ Prototype Gallery &amp; Poster</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Assembled Circuit &amp; LCD</h3>
+          <div class="placeholder">
+            [PLACEHOLDER: Fotoğraf ekle]<br />
+            <code>docs/assets/prototype.jpg</code>
+          </div>
+        </div>
+        <div class="card">
+          <h3>3D Room Model &amp; Enclosure</h3>
+          <div class="placeholder">
+            [PLACEHOLDER: 3B kutu / oda görseli ekle]<br />
+            <code>docs/assets/enclosure_3d.jpg</code>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Project Poster (PDF / Image)</h3>
+          <div class="placeholder">
+            [PLACEHOLDER: Poster PDF indirme linki]<br />
+            <code>docs/assets/poster.pdf</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. EXPERIMENTAL RESULTS -->
+    <section id="results">
+      <h2>📊 Experimental Validation &amp; Datasets</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Test A — Warm-up &amp; Stability (30–45 min)</h3>
+          <p>MQ-135 cold-start stabilization curve and rolling-average noise reduction.</p>
+          <div class="placeholder">[PLACEHOLDER: Test A grafiği &amp; özet metrik]</div>
+        </div>
+        <div class="card">
+          <h3>Test B — Room Recovery Trial (60–90 min)</h3>
+          <p>Closed dorm room stagnation buildup followed by 15-min cross-ventilation (&ge;40% recovery target).</p>
+          <div class="placeholder">[PLACEHOLDER: Test B grafiği &amp; % düşüş sonucu]</div>
+        </div>
+        <div class="card">
+          <h3>Test C — Rapid Trigger Demo (&le;10 s)</h3>
+          <p>Controlled response time verification for alert trigger, LCD cueing, and snooze reset.</p>
+          <div class="placeholder">[PLACEHOLDER: Test C tepki süresi özeti]</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. RESOURCES & REPORTS -->
+    <section id="resources">
+      <h2>📂 Code, Spec &amp; Weekly Reports</h2>
+      <div class="card">
+        <p>
+          All Arduino source sketches (<code>aerospace/firmware/firmware.ino</code>, <code>hardware_test</code>, <code>lcd_test</code>),
+          system specifications (<code>AEROSPACE_SPEC.md</code>), raw CSV datasets, and weekly progress reports (Weeks 1–4)
+          are publicly available in the GitHub repository:
+        </p>
+        <div class="placeholder">
+          <a href="https://github.com/Selocuq/AeroSpace/blob/main/AEROSPACE_SPEC.md" target="_blank" rel="noopener" style="color: #bae6fd;">System Spec &amp; Test Plan (AEROSPACE_SPEC.md)</a>
+          &nbsp;•&nbsp;
+          <a href="https://github.com/Selocuq/AeroSpace" target="_blank" rel="noopener" style="color: #bae6fd;">GitHub Repository</a><br />
+          [PLACEHOLDER: Firmware kodları ve haftalık raporlar eklendiğinde linkler aktif olacak]
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. TEAM -->
+    <section id="team">
+      <h2>👥 Team — Group 8</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Department</th>
+              <th>Role</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Ege Peköz</td>
+              <td>Electrical &amp; Electronics Eng.</td>
+              <td>Hardware integration, soldering (I2C LCD), sensor setup</td>
+            </tr>
+            <tr>
+              <td>Sadettin Barış Onar</td>
+              <td>Electrical &amp; Electronics Eng.</td>
+              <td>Circuit assembly, soldering (I2C LCD), hardware verification</td>
+            </tr>
+            <tr>
+              <td>Selimcan Yaşar</td>
+              <td>Computer Engineering</td>
+              <td>Arduino firmware, alert/cueing logic, diagnostics &amp; web showcase</td>
+            </tr>
+            <tr>
+              <td>Emirhan Doğan</td>
+              <td>Civil Engineering</td>
+              <td>3D dorm room modeling, enclosure design &amp; field testing</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      AeroSpace — GLB 300 Prototype Project • Abdullah Gül University • [PLACEHOLDER: Year / Fair Date]
+    </footer>
+  </div>
+</body>
+</html>
