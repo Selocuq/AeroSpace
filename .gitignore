@@ -1,4 +1,7 @@
-# Local working reports, drafts & raw files (add selectively when ready)
+# Local working reports, personal portfolio, final Canvas draft & temp files (not pushed to public GitHub)
+Implementation/
+portfolio/
+final_product/
 *.docx
 *.tmp
 ~$*
@@ -7,5 +10,4 @@ Thumbs.db
 __pycache__/
 *.pyc
 .venv/
-tinkercad.jpeg
-Implementation/
+docs/assets/AeroSpaceRevised.pdf

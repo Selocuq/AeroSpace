@@ -1,0 +1,142 @@
+{
+  "E01_YurtZeminOda_Havalandiriliyor_20261223_1331.csv": {
+    "id": "E01",
+    "location": "YurtZeminOda",
+    "ventilation": "Havalandiriliyor",
+    "ventilation_label": "Havalandırılıyor",
+    "setup": "SadeceMQ135",
+    "notes": "CAL90 temiz hava bazı kontrolü",
+    "timestamp": "2026-12-23T13:31",
+    "rows": 12
+  },
+  "E02_AcikHava-Bahce_AcikHava_20261223_1635.csv": {
+    "id": "E02",
+    "location": "AcikHava-Bahce",
+    "ventilation": "AcikHava",
+    "ventilation_label": "Açık Hava",
+    "setup": "SadeceMQ135",
+    "notes": "Hafif nemli tahta bank üstü",
+    "timestamp": "2026-12-23T16:35",
+    "rows": 18
+  },
+  "E03_AcikHava-Bahce_AcikHava_20261223_1638.csv": {
+    "id": "E03",
+    "location": "AcikHava-Bahce",
+    "ventilation": "AcikHava",
+    "ventilation_label": "Açık Hava",
+    "setup": "SadeceMQ135",
+    "notes": "Hafif nemli tahta bank üstü",
+    "timestamp": "2026-12-23T16:38",
+    "rows": 18
+  },
+  "E04_AcikHava-Bahce_AcikHava_20261223_1641.csv": {
+    "id": "E04",
+    "location": "AcikHava-Bahce",
+    "ventilation": "AcikHava",
+    "ventilation_label": "Açık Hava",
+    "setup": "SadeceMQ135",
+    "notes": "Defter üstü",
+    "timestamp": "2026-12-23T16:41",
+    "rows": 18
+  },
+  "E05_AcikHava-Bahce_AcikHava_20261223_1644.csv": {
+    "id": "E05",
+    "location": "AcikHava-Bahce",
+    "ventilation": "AcikHava",
+    "ventilation_label": "Açık Hava",
+    "setup": "SadeceMQ135",
+    "notes": "Defter üstü",
+    "timestamp": "2026-12-23T16:44",
+    "rows": 18
+  },
+  "E06_YurtZeminOda_Havalandiriliyor_20261223_1651.csv": {
+    "id": "E06",
+    "location": "YurtZeminOda",
+    "ventilation": "Havalandiriliyor",
+    "ventilation_label": "Havalandırılıyor",
+    "setup": "SadeceMQ135",
+    "notes": "İkindi, pencereler açık",
+    "timestamp": "2026-12-23T16:51",
+    "rows": 18
+  },
+  "E07_YurtZeminOda_Havalandiriliyor_20261223_1736.csv": {
+    "id": "E07",
+    "location": "YurtZeminOda",
+    "ventilation": "Havalandiriliyor",
+    "ventilation_label": "Havalandırılıyor",
+    "setup": "FullSistem-OrtakToprak",
+    "notes": "Pencere açık, ilk tam sistem testi",
+    "timestamp": "2026-12-23T17:36",
+    "rows": 60
+  },
+  "E08_YurtZeminOda_Kapali_20261223_1745.csv": {
+    "id": "E08",
+    "location": "YurtZeminOda",
+    "ventilation": "Kapali",
+    "ventilation_label": "Kapalı",
+    "setup": "FullSistem-OrtakToprak",
+    "notes": "Pencere yeni kapatıldı",
+    "timestamp": "2026-12-23T17:45",
+    "rows": 12
+  },
+  "E09_YurtZeminOda_Kapali_20261223_1753.csv": {
+    "id": "E09",
+    "location": "YurtZeminOda",
+    "ventilation": "Kapali",
+    "ventilation_label": "Kapalı",
+    "setup": "FullSistem-OrtakToprak",
+    "notes": "Pencere kapalı, kararlı plato",
+    "timestamp": "2026-12-23T17:53",
+    "rows": 12
+  },
+  "E10_YurtZeminOda_Kapali_20261223_1806.csv": {
+    "id": "E10",
+    "location": "YurtZeminOda",
+    "ventilation": "Kapali",
+    "ventilation_label": "Kapalı",
+    "setup": "FullSistem-YildizToprak",
+    "notes": "Yıldız topraklama ilk test",
+    "timestamp": "2026-12-23T18:06",
+    "rows": 12
+  },
+  "E11_YurtZeminOda_Kapali_20261223_1916.csv": {
+    "id": "E11",
+    "location": "YurtZeminOda",
+    "ventilation": "Kapali",
+    "ventilation_label": "Kapalı",
+    "setup": "FullSistem-YildizToprak",
+    "notes": "Akşam kapalı oda (~1.5 sa)",
+    "timestamp": "2026-12-23T19:16",
+    "rows": 19
+  },
+  "E12_YurtZeminOda_Kapali_20261223_2115.csv": {
+    "id": "E12",
+    "location": "YurtZeminOda",
+    "ventilation": "Kapali",
+    "ventilation_label": "Kapalı",
+    "setup": "FullSistem-YildizToprak",
+    "notes": "Gece kapalı oda (~3.5 sa)",
+    "timestamp": "2026-12-23T21:15",
+    "rows": 12
+  },
+  "E13_YurtZeminOda_Kapali_20261225_0145.csv": {
+    "id": "E13",
+    "location": "YurtZeminOda",
+    "ventilation": "Kapali",
+    "ventilation_label": "Kapalı",
+    "setup": "FullSistem-YildizToprak",
+    "notes": "Havalandırma öncesi kapalı oda",
+    "timestamp": "2026-12-25T01:45",
+    "rows": 12
+  },
+  "E14_YurtZeminOda_Havalandirildi_20261225_0158.csv": {
+    "id": "E14",
+    "location": "YurtZeminOda",
+    "ventilation": "Havalandirildi",
+    "ventilation_label": "Havalandırıldı",
+    "setup": "FullSistem-YildizToprak",
+    "notes": "~13 dk havalandırma sonrası",
+    "timestamp": "2026-12-25T01:58",
+    "rows": 12
+  }
+}

@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroSpace — Canlı Kontrol &amp; Deney Paneli</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #111a2e;
+      --card2: #17233d;
+      --border: #25365a;
+      --text: #e6edf7;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --crit: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 1.15rem;
+    }
+    .wrap { max-width: 1380px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 0.75rem; margin-bottom: 0.95rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border);
+    }
+    h1 { font-size: 1.4rem; display: flex; align-items: center; gap: 0.5rem; }
+    .hdr-right { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.28rem 0.72rem; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 700; background: var(--card2); border: 1px solid var(--border);
+    }
+    .pill.ok { color: var(--good); border-color: rgba(34,197,94,0.45); }
+    .pill.err { color: var(--crit); border-color: rgba(239,68,68,0.45); }
+    .pill.warn { color: var(--warn); border-color: rgba(245,158,11,0.45); }
+    .info-btn {
+      background: rgba(56,189,248,0.14); color: var(--accent);
+      border: 1px solid rgba(56,189,248,0.45);
+      padding: 0.28rem 0.75rem; border-radius: 999px; font-weight: 700; font-size: 0.8rem; cursor: pointer;
+    }
+    .info-btn:hover { background: rgba(56,189,248,0.24); }
+
+    /* Toggleable Help Drawer */
+    .help-drawer {
+      display: none; margin-bottom: 1rem;
+      background: #0f1c34; border: 1px solid rgba(56,189,248,0.4); border-radius: 12px;
+      padding: 1rem 1.15rem; font-size: 0.85rem; line-height: 1.5;
+    }
+    .help-drawer.open { display: block; }
+    .help-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.9rem; margin-top: 0.65rem;
+    }
+    .help-box {
+      background: rgba(15,23,42,0.55); border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 0.85rem;
+    }
+    .help-box h3 { font-size: 0.86rem; color: var(--accent); margin-bottom: 0.35rem; }
+    .help-box ul { padding-left: 1.1rem; color: #cbd5e1; }
+    .help-box li { margin-bottom: 0.2rem; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8em; background: rgba(56,189,248,0.12); color: #7dd3fc;
+      padding: 0.08rem 0.3rem; border-radius: 4px;
+    }
+
+    .metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.8rem; margin-bottom: 1rem;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem 1rem;
+    }
+    .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .val { font-size: 1.7rem; font-weight: 700; margin-top: 0.18rem; }
+    .sub { font-size: 0.8rem; color: var(--muted); margin-top: 0.18rem; }
+    .state-GOOD { border-top: 4px solid var(--good); }
+    .state-WARN { border-top: 4px solid var(--warn); }
+    .state-CRIT { border-top: 4px solid var(--crit); }
+
+    .main-grid {
+      display: grid; grid-template-columns: 1.75fr 1fr; gap: 1rem; align-items: start;
+    }
+    @media (max-width: 1020px) { .main-grid { grid-template-columns: 1fr; } }
+
+    h2 { font-size: 0.98rem; margin-bottom: 0.65rem; color: var(--accent); display: flex; justify-content: space-between; align-items: center; }
+
+    /* Python plot_csv.py tarzı beyaz, net, büyük canlı grafik kartları */
+    .chart-shell {
+      background: #ffffff; border-radius: 10px; padding: 0.6rem 0.65rem 0.45rem;
+      border: 1px solid #cbd5e1; color: #0f172a;
+    }
+    .chart-legend {
+      display: flex; flex-wrap: wrap; gap: 0.5rem 1.0rem; align-items: center;
+      font-size: 0.76rem; color: #1e293b; background: #f8fafc;
+      border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.35rem 0.6rem; margin-bottom: 0.35rem;
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 500; }
+    .leg-line { display: inline-block; width: 16px; height: 0; border-top: 2.5px solid #0284c7; }
+    .leg-line.dash { border-top-style: dashed; border-top-width: 2px; }
+    .leg-line.dashdot { border-top-style: dotted; border-top-width: 2.5px; }
+    .leg-swatch { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
+    .chart-shell canvas { width: 100%; display: block; }
+    #mqCanvas { height: 320px; }
+    #dhtCanvas { height: 270px; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.65rem; }
+    button {
+      background: var(--card2); color: var(--text); border: 1px solid var(--border);
+      padding: 0.48rem 0.75rem; border-radius: 8px; font-weight: 600; font-size: 0.83rem;
+      cursor: pointer; transition: 0.12s;
+    }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    button.primary { background: var(--accent); color: #071222; border-color: var(--accent); }
+    button.danger { background: rgba(239,68,68,0.18); border-color: var(--crit); color: #fecaca; }
+    button.good { background: rgba(34,197,94,0.18); border-color: var(--good); color: #bbf7d0; }
+
+    .field { margin-bottom: 0.55rem; }
+    .field label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 0.22rem; font-weight: 600; }
+    .field-row { display: grid; grid-template-columns: 92px 1fr; gap: 0.5rem; }
+    .form-grid {
+      display: grid; grid-template-columns: 1fr auto; gap: 0.45rem; align-items: center; margin-bottom: 0.5rem;
+    }
+    input, select {
+      background: #0d1628; color: var(--text); border: 1px solid var(--border);
+      padding: 0.44rem 0.62rem; border-radius: 8px; font-size: 0.85rem; width: 100%;
+    }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.28rem; }
+    .chip {
+      font-size: 0.72rem; padding: 0.18rem 0.5rem; border-radius: 999px;
+      background: #0d1628; border: 1px solid var(--border); color: #cbd5e1; cursor: pointer;
+    }
+    .chip:hover, .chip.active { border-color: var(--accent); color: var(--accent); background: rgba(56,189,248,0.12); }
+
+    .vent-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+    .vent-btn {
+      text-align: left; padding: 0.45rem 0.6rem; border-radius: 8px; font-size: 0.78rem;
+      background: #0d1628; border: 1px solid var(--border); color: #cbd5e1; font-weight: 600; line-height: 1.25;
+    }
+    .vent-btn small { display: block; font-weight: 400; font-size: 0.69rem; color: var(--muted); }
+    .vent-btn.active {
+      border-color: var(--accent); color: var(--text); background: rgba(56,189,248,0.18);
+    }
+
+    details.adv {
+      margin: 0.45rem 0 0.65rem; background: #0d1628; border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.4rem 0.65rem; font-size: 0.8rem;
+    }
+    details.adv summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+    details.adv[open] summary { margin-bottom: 0.45rem; color: var(--accent); }
+
+    .rec-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+      margin-top: 0.5rem; flex-wrap: wrap; font-size: 0.8rem;
+    }
+    .chk { display: inline-flex; align-items: center; gap: 0.4rem; color: #cbd5e1; cursor: pointer; }
+    .chk input { width: auto; }
+    .fname-preview {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem; color: #7dd3fc; margin-top: 0.45rem; word-break: break-all;
+    }
+
+    .console {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem; background: #080e1a; border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.6rem; height: 155px; overflow-y: auto;
+      color: #cbd5e1; white-space: pre-wrap;
+    }
+    .plot-preview { margin-top: 0.7rem; text-align: center; }
+    .plot-preview img { max-width: 100%; border-radius: 8px; border: 1px solid var(--border); background: white; }
+    .msg { font-size: 0.8rem; color: var(--accent); min-height: 1.05rem; margin-top: 0.3rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>🛰️ AeroSpace — Canlı Kontrol &amp; Deney Paneli</h1>
+      <div class="hdr-right">
+        <button id="helpToggle" class="info-btn" onclick="toggleHelp()">(i) Kullanım Rehberi</button>
+        <span id="connPill" class="pill err">USB Bağlanıyor...</span>
+        <span id="recPill" class="pill">Kayıt Kapalı</span>
+      </div>
+    </header>
+
+    <div id="helpDrawer" class="help-drawer">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong style="color:var(--accent); font-size:0.95rem;">AeroSpace Dashboard — Hızlı Kullanım Rehberi</strong>
+        <button onclick="toggleHelp()" style="padding:0.2rem 0.6rem; font-size:0.75rem;">Kapat ✕</button>
+      </div>
+      <div class="help-grid">
+        <div class="help-box">
+          <h3>📈 Canlı Grafikler</h3>
+          <ul>
+            <li>Üst grafik <strong>MQ-135</strong> ham sinyal (gri) ve 10 örneklik ortalamayı (mavi) Python raporu stilinde gösterir.</li>
+            <li>Kesikli çizgiler mevcut baza (<code>B</code>) göre <strong>Baz</strong>, <strong>Uyarı</strong> (<code>R≤0.73</code>) ve <strong>Kritik</strong> (<code>R≤0.57</code>) eşiklerini canlı çizer.</li>
+            <li>Alt grafikte sol eksen <strong>Sıcaklık (°C)</strong>, sağ eksen <strong>Bağıl Nem (% RH)</strong> ve gölgeli ideal bantlar yer alır.</li>
+          </ul>
+        </div>
+        <div class="help-box">
+          <h3>🎛️ Modlar &amp; Nem Farkı</h3>
+          <ul>
+            <li><strong>Normal [N]:</strong> 10–15 dk pencere önerisi, nem <code>&lt; %30</code> ise <code>CRIT</code>.</li>
+            <li><strong>Kış [W]:</strong> 3–5 dk kısa çapraz havalandırma önerisi, ısıtmalı kuru odada nem <code>%25–34</code> sessiz <code>WARN</code>, <code>&lt; %25</code> ise <code>CRIT</code>.</li>
+            <li><strong>Sessiz [Q]:</strong> Buzzer tamamen kapalı (uyku / kalabalık fuar).</li>
+          </ul>
+        </div>
+        <div class="help-box">
+          <h3>💾 Deney Kaydı &amp; Otomatik PNG</h3>
+          <ul>
+            <li><strong>Deney No</strong> otomatik artar (<code>E15</code>, <code>E16</code>...).</li>
+            <li><strong>Havalandırma Durumu:</strong> Kapalı (<code>≥30 dk</code> havalandırılmadı) veya Havalandırıldı (<code>≥15 dk</code> havalandırıldı) vb. seçilir.</li>
+            <li>Önceki Mekan / Kurulum / Not girdileri listede otomatik hatırlanır.</li>
+            <li><strong>Otomatik 300 DPI PNG</strong> açıksa kayıt bittiğinde grafik hemen çizilip aşağıda gösterilir.</li>
+          </ul>
+        </div>
+        <div class="help-box">
+          <h3>🔘 Fiziksel Buton (<code>A3</code>) &amp; Kalibrasyon</h3>
+          <ul>
+            <li><code>&lt;1.5 sn</code>: <code>CRIT</code> varsa 15 dk sustur / LCD sayfa değiştir.</li>
+            <li><code>1.5–3.5 sn</code>: Mod değiştir (<code>[N] → [W] → [Q]</code>).</li>
+            <li><code>3.5–7.0 sn</code>: Havalandırma zamanlayıcısı başlat/durdur.</li>
+            <li><code>7.0–10.5 sn</code>: <strong>Temiz hava kalibrasyonu (<code>CAL</code>)</strong> — EEPROM'a kaydeder.</li>
+            <li><code>≥10.5 sn</code>: İptal (hiçbir değişiklik yapılmaz).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div id="stateCard" class="card state-GOOD">
+        <div class="label">Durum &amp; Mod</div>
+        <div id="mState" class="val">--</div>
+        <div id="mMode" class="sub">Mod: --</div>
+      </div>
+      <div class="card">
+        <div class="label">MQ-135 (A0) / eCO₂</div>
+        <div id="mMq" class="val">--</div>
+        <div id="mMqSub" class="sub">Baz: -- | R: --</div>
+      </div>
+      <div class="card">
+        <div class="label">Sıcaklık (DHT11)</div>
+        <div id="mTemp" class="val">-- °C</div>
+        <div class="sub">İdeal: 19–25 °C</div>
+      </div>
+      <div class="card">
+        <div class="label">Bağıl Nem (DHT11)</div>
+        <div id="mHum" class="val">-- %</div>
+        <div id="mHumSub" class="sub">İdeal: 35–60 % (Kış [W]: &lt;25% CRIT)</div>
+      </div>
+      <div class="card">
+        <div class="label">Havalandırma Sayacı</div>
+        <div id="mVent" class="val">00:00</div>
+        <div id="mVentSub" class="sub">İyileşme: 0% (Hedef ≥40%)</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <!-- SOL: Büyük, Python çıktısına benzer canlı grafikler & Poster PNG -->
+      <div style="display:flex; flex-direction:column; gap:1rem;">
+        <div class="card">
+          <h2><span>📈 Canlı MQ-135 (Ham vs 10 Örneklik Ortalama)</span><span id="mqLiveBadge" class="sub" style="margin:0;"></span></h2>
+          <div class="chart-shell">
+            <div id="mqLegend" class="chart-legend">
+              <span class="leg-item"><span class="leg-line" style="border-color:#94a3b8; border-top-width:1.6px;"></span>MQ-135 Raw (A0)</span>
+              <span class="leg-item"><span class="leg-line" style="border-color:#0284c7;"></span>Rolling Avg</span>
+              <span class="leg-item"><span class="leg-line dash" style="border-color:#16a34a;"></span><span id="legBase">Baz</span></span>
+              <span class="leg-item"><span class="leg-line dash" style="border-color:#d97706;"></span><span id="legWarn">Uyarı</span></span>
+              <span class="leg-item"><span class="leg-line dash" style="border-color:#dc2626;"></span><span id="legCrit">Kritik</span></span>
+            </div>
+            <canvas id="mqCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2><span>🌡️ Canlı Sıcaklık (°C) &amp; Bağıl Nem (% RH)</span><span id="dhtLiveBadge" class="sub" style="margin:0;"></span></h2>
+          <div class="chart-shell">
+            <div class="chart-legend">
+              <span class="leg-item"><span class="leg-line" style="border-color:#ea580c;"></span>Temperature (°C)</span>
+              <span class="leg-item"><span class="leg-swatch" style="background:rgba(254,215,170,0.65); border:1px solid #fdba74;"></span>Ideal Temp (19–25 °C)</span>
+              <span class="leg-item"><span class="leg-line dashdot" style="border-color:#2563eb;"></span>Humidity (% RH)</span>
+              <span class="leg-item"><span class="leg-swatch" style="background:rgba(191,219,254,0.65); border:1px solid #93c5fd;"></span>Ideal RH (35–60%)</span>
+            </div>
+            <canvas id="dhtCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>🖼️ Poster Grafiği (300 DPI PNG)</h2>
+          <div class="form-grid">
+            <select id="csvSelect"></select>
+            <button class="primary" onclick="makePlot()">Grafik Çiz (PNG)</button>
+          </div>
+          <div id="plotMsg" class="msg"></div>
+          <div id="plotPreview" class="plot-preview"></div>
+        </div>
+      </div>
+
+      <!-- SAG: Yapılandırılmış Deney Kaydı, Komutlar, Konsol -->
+      <div style="display:flex; flex-direction:column; gap:1rem;">
+        <div class="card">
+          <h2><span>💾 Deney CSV Kaydı</span><span id="recTimer" class="pill" style="font-size:0.75rem;">00:00</span></h2>
+
+          <div class="field-row field">
+            <div>
+              <label for="recId">Deney No</label>
+              <input id="recId" type="text" value="E15" oninput="updatePreview()" />
+            </div>
+            <div>
+              <label for="recLoc">Mekan</label>
+              <input id="recLoc" type="text" list="locList" value="YurtZeminOda" oninput="updatePreview()" placeholder="YurtZeminOda" />
+              <datalist id="locList"></datalist>
+            </div>
+          </div>
+          <div id="locChips" class="chip-row" style="margin-bottom:0.55rem;"></div>
+
+          <div class="field">
+            <label>Havalandırma Durumu</label>
+            <div class="vent-grid">
+              <button type="button" class="vent-btn active" data-vent="Kapali" data-lbl="Kapalı" onclick="selectVent(this)">
+                Kapalı<small>(≥30 dk havalandırılmadı)</small>
+              </button>
+              <button type="button" class="vent-btn" data-vent="Havalandiriliyor" data-lbl="Havalandırılıyor" onclick="selectVent(this)">
+                Havalandırılıyor<small>(pencere şu an açık)</small>
+              </button>
+              <button type="button" class="vent-btn" data-vent="Havalandirildi" data-lbl="Havalandırıldı" onclick="selectVent(this)">
+                Havalandırıldı<small>(≥15 dk havalandırıldı)</small>
+              </button>
+              <button type="button" class="vent-btn" data-vent="AcikHava" data-lbl="Açık Hava" onclick="selectVent(this)">
+                Açık Hava<small>(dış ortam / bahçe)</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="recNotes">Kısa Not (opsiyonel, grafik alt başlığına yazılır)</label>
+            <input id="recNotes" type="text" list="notesList" placeholder="Örn. 15 dk pencere açıldı, kalorifer açık" />
+            <datalist id="notesList"></datalist>
+          </div>
+
+          <details class="adv">
+            <summary>Gelişmiş: Donanım Kurulumu (<span id="setupSummary">FullSistem-YildizToprak</span>)</summary>
+            <label for="recSetup" style="display:block; font-size:0.74rem; color:var(--muted); margin-bottom:0.2rem;">Kurulum Etiketi</label>
+            <input id="recSetup" type="text" list="setupList" value="FullSistem-YildizToprak" oninput="document.getElementById('setupSummary').textContent=this.value||'-'" />
+            <datalist id="setupList"></datalist>
+          </details>
+
+          <div class="field-row field" style="grid-template-columns: 1fr auto; align-items:end;">
+            <div>
+              <label for="recTarget">Hedef Süre</label>
+              <select id="recTarget">
+                <option value="0">Sınırsız (elle durdur)</option>
+                <option value="60">1 dakika</option>
+                <option value="300">5 dakika</option>
+                <option value="600">10 dakika</option>
+                <option value="900">15 dakika</option>
+                <option value="1800">30 dakika</option>
+              </select>
+            </div>
+            <button id="recBtn" class="good" style="height:36px; min-width:130px;" onclick="toggleRecord()">● Kaydı Başlat</button>
+          </div>
+
+          <div class="rec-bar">
+            <label class="chk"><input id="recAutoPlot" type="checkbox" checked /> Durunca otomatik 300 DPI PNG çiz</label>
+          </div>
+          <div id="fnamePreview" class="fname-preview">E15_YurtZeminOda_Kapali_...csv</div>
+          <div id="recInfo" class="sub" style="margin-top:0.35rem;">Kayıt klasörü: data/trials/</div>
+        </div>
+
+        <div class="card">
+          <h2>🎛️ Hızlı Arduino Komutları</h2>
+          <div class="btn-row">
+            <button class="good" onclick="sendCmd('CAL')">Temiz Hava Kalibre (CAL)</button>
+            <button class="primary" onclick="sendCmd('VENT')">Havalandırma Başlat/Durdur</button>
+            <button onclick="sendCmd('MUTE')">15 dk Sustur (MUTE)</button>
+          </div>
+          <div class="btn-row">
+            <button onclick="sendCmd('MODE N')">Mod: Normal [N]</button>
+            <button onclick="sendCmd('MODE W')">Mod: Kış [W]</button>
+            <button onclick="sendCmd('MODE Q')">Mod: Sessiz [Q]</button>
+          </div>
+          <div class="btn-row">
+            <button onclick="sendCmd('DEMO ON')">Demo Mod AÇ (30s)</button>
+            <button onclick="sendCmd('DEMO OFF')">Demo Mod KAPAT (5dk)</button>
+            <button class="danger" onclick="sendCmd('RESET')">Varsayılana Dön</button>
+          </div>
+
+          <h2 style="margin-top:0.6rem;">⚙️ Canlı Kalibrasyon &amp; Eşik (EEPROM)</h2>
+          <div class="form-grid">
+            <input id="inBase" type="number" min="20" max="950" value="90" placeholder="Temiz Hava Bazı (örn. 90)" />
+            <button onclick="sendVal('BASE', 'inBase')">Baz Ayarla (BASE)</button>
+          </div>
+          <div class="form-grid">
+            <input id="inWarn" type="number" step="0.01" min="0.30" max="0.95" value="0.73" placeholder="Warn Oran (örn. 0.73)" />
+            <button onclick="sendVal('WARN', 'inWarn')">Warn R Uygula</button>
+          </div>
+          <div class="form-grid">
+            <input id="inCrit" type="number" step="0.01" min="0.20" max="0.90" value="0.57" placeholder="Crit Oran (örn. 0.57)" />
+            <button onclick="sendVal('CRIT', 'inCrit')">Crit R Uygula</button>
+          </div>
+          <div class="form-grid">
+            <input id="inOffset" type="number" step="0.5" value="-2.5" placeholder="Sıcaklık Ofseti (örn. -2.5)" />
+            <button onclick="sendVal('OFFSET', 'inOffset')">Ofset Uygula</button>
+          </div>
+          <div class="form-grid">
+            <input id="inLog" type="number" value="5" placeholder="Kayıt Aralığı (sn)" />
+            <button onclick="sendVal('LOG', 'inLog')">Aralık (sn)</button>
+          </div>
+          <div class="btn-row" style="margin-top:0.35rem;">
+            <button onclick="sendCmd('THCOMP ON')">T/RH Düzeltme AÇ</button>
+            <button onclick="sendCmd('THCOMP OFF')">T/RH Düzeltme KAPAT</button>
+            <button onclick="sendCmd('STATUS')">Durum (STATUS)</button>
+          </div>
+          <div id="cmdMsg" class="msg"></div>
+        </div>
+
+        <div class="card">
+          <h2>🖥️ Seri Konsol</h2>
+          <div id="consoleBox" class="console">Bekleniyor...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let isRecording = false;
+    let selectedVent = 'Kapali';
+    let selectedVentLabel = 'Kapalı';
+    let lastKnownPlot = null;
+    let idInitialized = false;
+    let prevRecording = false;
+    let lastPresetsKey = '';
+
+    function toggleHelp() {
+      document.getElementById('helpDrawer').classList.toggle('open');
+    }
+
+    function fmtMMSS(sec) {
+      sec = Math.max(0, Math.floor(sec || 0));
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return m + ':' + s;
+    }
+
+    function trSlug(s) {
+      const map = {ç:'c',ğ:'g',ı:'i',ö:'o',ş:'s',ü:'u',Ç:'C',Ğ:'G',İ:'I',Ö:'O',Ş:'S',Ü:'U'};
+      return (s || '').replace(/[çğıöşüÇĞİÖŞÜ]/g, c => map[c] || c)
+                      .replace(/[^A-Za-z0-9\-_]+/g, '-').replace(/^[-_]+|[-_]+$/g, '');
+    }
+
+    function selectVent(btn) {
+      document.querySelectorAll('.vent-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedVent = btn.dataset.vent;
+      selectedVentLabel = btn.dataset.lbl;
+      updatePreview();
+    }
+
+    function updatePreview() {
+      const id = trSlug(document.getElementById('recId').value) || 'E--';
+      const loc = trSlug(document.getElementById('recLoc').value) || 'Oda';
+      const d = new Date();
+      const stamp = d.getFullYear()
+        + String(d.getMonth() + 1).padStart(2, '0')
+        + String(d.getDate()).padStart(2, '0') + '_'
+        + String(d.getHours()).padStart(2, '0')
+        + String(d.getMinutes()).padStart(2, '0');
+      document.getElementById('fnamePreview').textContent = `${id}_${loc}_${selectedVent}_${stamp}.csv`;
+    }
+
+    function showPlot(plotName) {
+      if (!plotName) return;
+      document.getElementById('plotMsg').textContent = '✓ Oluşturuldu: data/trials/' + plotName;
+      document.getElementById('plotPreview').innerHTML =
+        `<a href="/logs/${encodeURIComponent(plotName)}" target="_blank">
+           <img src="/logs/${encodeURIComponent(plotName)}?t=${Date.now()}" alt="AeroSpace Graph" />
+         </a>`;
+    }
+
+    async function sendCmd(cmd) {
+      const res = await fetch('/api/cmd', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({cmd})
+      });
+      const data = await res.json();
+      document.getElementById('cmdMsg').textContent = (data.ok ? '✓ ' : '✗ ') + cmd + ' → ' + data.message;
+    }
+
+    function sendVal(prefix, inputId) {
+      const v = document.getElementById(inputId).value.trim();
+      if (v !== '') sendCmd(prefix + ' ' + v);
+    }
+
+    async function toggleRecord() {
+      if (!isRecording) {
+        const payload = {
+          trial_id: document.getElementById('recId').value.trim(),
+          location: document.getElementById('recLoc').value.trim() || 'YurtZeminOda',
+          ventilation: selectedVent,
+          ventilation_label: selectedVentLabel,
+          setup: document.getElementById('recSetup').value.trim() || 'FullSistem-YildizToprak',
+          notes: document.getElementById('recNotes').value.trim(),
+          target_sec: parseInt(document.getElementById('recTarget').value, 10) || 0,
+          auto_plot: document.getElementById('recAutoPlot').checked,
+        };
+        await fetch('/api/record/start', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(payload)
+        });
+      } else {
+        const res = await fetch('/api/record/stop', { method: 'POST' });
+        const data = await res.json();
+        if (data.plot) {
+          lastKnownPlot = data.plot;
+          showPlot(data.plot);
+        }
+      }
+      poll();
+    }
+
+    async function makePlot() {
+      const sel = document.getElementById('csvSelect');
+      const file = sel.value;
+      const msgEl = document.getElementById('plotMsg');
+      msgEl.textContent = 'Grafik oluşturuluyor (300 DPI)...';
+      const res = await fetch('/api/plot', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({file})
+      });
+      const data = await res.json();
+      if (data.ok) {
+        lastKnownPlot = data.plot;
+        showPlot(data.plot);
+      } else {
+        msgEl.textContent = '✗ Hata: ' + data.message;
+      }
+    }
+
+    function ratioToAdc(base, ratio) {
+      const b = Math.max(1, Math.min(1022, base));
+      const rBase = (1023 / b) - 1;
+      const adc = Math.round(1023 / ((rBase * ratio) + 1));
+      return Math.max(1, Math.min(1022, adc));
+    }
+
+    function ratioToEco2(ratio) {
+      const r = Math.max(0.05, ratio);
+      return Math.round(Math.max(300, Math.min(9999, 420 * Math.pow(r, -2.769))));
+    }
+
+    function prepHiDPI(canvas) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const cw = Math.max(320, Math.round(rect.width));
+      const ch = Math.max(220, Math.round(rect.height));
+      if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, W: cw, H: ch };
+    }
+
+    function niceTicks(lo, hi, count) {
+      const span = Math.max(1e-6, hi - lo);
+      const rawStep = span / Math.max(1, count);
+      const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      const norm = rawStep / mag;
+      let step = 1;
+      if (norm <= 1) step = 1;
+      else if (norm <= 2) step = 2;
+      else if (norm <= 2.5) step = 2.5;
+      else if (norm <= 5) step = 5;
+      else step = 10;
+      step *= mag;
+      const start = Math.ceil(lo / step) * step;
+      const ticks = [];
+      for (let v = start; v <= hi + step * 1e-6; v += step) ticks.push(v);
+      return ticks;
+    }
+
+    function drawMQChart(history, warnRatio, critRatio) {
+      const c = document.getElementById('mqCanvas');
+      const { ctx, W, H } = prepHiDPI(c);
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      const mL = 56, mR = 20, mT = 16, mB = 34;
+      const pW = W - mL - mR, pH = H - mT - mB;
+
+      if (!history.length) {
+        ctx.fillStyle = '#64748b'; ctx.font = '13px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Arduino USB verisi bekleniyor...', W / 2, H / 2);
+        return;
+      }
+
+      const base = history[history.length - 1].baseline;
+      const warnY = ratioToAdc(base, warnRatio);
+      const critY = ratioToAdc(base, critRatio);
+
+      document.getElementById('legBase').textContent = `Baseline (${base}, ~420 ppm)`;
+      document.getElementById('legWarn').textContent = `Warning (R≤${warnRatio.toFixed(2)} ≈ ${warnY}, ~${ratioToEco2(warnRatio)} ppm)`;
+      document.getElementById('legCrit').textContent = `Critical (R≤${critRatio.toFixed(2)} ≈ ${critY}, ~${ratioToEco2(critRatio)} ppm)`;
+
+      const vals = history.flatMap(d => [d.mq_raw, d.mq_avg]).concat([base, warnY, critY]);
+      let minV = Math.min(...vals), maxV = Math.max(...vals);
+      const span = Math.max(20, maxV - minV);
+      minV = Math.max(0, minV - span * 0.12);
+      maxV = Math.min(1023, maxV + span * 0.15);
+
+      const yOf = v => mT + pH - ((v - minV) / Math.max(1, maxV - minV)) * pH;
+      const xOf = i => mL + (i / Math.max(1, history.length - 1)) * pW;
+
+      // Grid & Y ticks
+      ctx.font = '11px system-ui, sans-serif';
+      const yTicks = niceTicks(minV, maxV, 5);
+      yTicks.forEach(t => {
+        const y = yOf(t);
+        ctx.strokeStyle = '#e2e8f0'; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(mL, y); ctx.lineTo(mL + pW, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#334155'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(Math.round(t), mL - 8, y);
+      });
+
+      // X ticks (zaman)
+      const xCount = Math.min(6, history.length);
+      for (let k = 0; k < xCount; k++) {
+        const idx = xCount === 1 ? 0 : Math.round(k * (history.length - 1) / (xCount - 1));
+        const x = xOf(idx);
+        ctx.strokeStyle = '#e2e8f0'; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, mT); ctx.lineTo(x, mT + pH); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#334155'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillText((history[idx].time_str || '').slice(0, 8), x, mT + pH + 6);
+      }
+
+      // Cerceve
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.1;
+      ctx.strokeRect(mL, mT, pW, pH);
+
+      // Esik cizgileri
+      const drawH = (v, color) => {
+        const y = yOf(v);
+        ctx.strokeStyle = color; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(mL, y); ctx.lineTo(mL + pW, y); ctx.stroke();
+        ctx.setLineDash([]);
+      };
+      drawH(base, '#16a34a');
+      drawH(warnY, '#d97706');
+      drawH(critY, '#dc2626');
+
+      // Raw & Avg cizgileri
+      const plotLine = (key, color, lw) => {
+        ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        history.forEach((d, i) => {
+          const x = xOf(i), y = yOf(d[key]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+      plotLine('mq_raw', 'rgba(148,163,184,0.65)', 1.2);
+      plotLine('mq_avg', '#0284c7', 2.6);
+
+      // Y eksen etiketi
+      ctx.save();
+      ctx.translate(15, mT + pH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11.5px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('MQ-135 Analog (0–1023)', 0, 0);
+      ctx.restore();
+
+      const avgs = history.map(d => d.mq_avg);
+      document.getElementById('mqLiveBadge').textContent =
+        `Min: ${Math.min(...avgs)} | Ort: ${(avgs.reduce((a, b) => a + b, 0) / avgs.length).toFixed(1)} | Tepe: ${Math.max(...avgs)}`;
+    }
+
+    function drawDHTChart(history) {
+      const c = document.getElementById('dhtCanvas');
+      const { ctx, W, H } = prepHiDPI(c);
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+
+      const mL = 56, mR = 54, mT = 16, mB = 34;
+      const pW = W - mL - mR, pH = H - mT - mB;
+
+      const valid = history.filter(d => d.temp_c !== null && d.hum_pct !== null);
+      if (!valid.length) {
+        ctx.fillStyle = '#64748b'; ctx.font = '13px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('DHT11 verisi bekleniyor...', W / 2, H / 2);
+        return;
+      }
+
+      const temps = valid.map(d => d.temp_c);
+      const hums = valid.map(d => d.hum_pct);
+      let tLo = Math.min(19, ...temps), tHi = Math.max(25, ...temps);
+      const tPad = Math.max(1.0, (tHi - tLo) * 0.14);
+      tLo -= tPad; tHi += tPad;
+
+      let hLo = Math.min(35, ...hums), hHi = Math.max(60, ...hums);
+      const hPad = Math.max(4.0, (hHi - hLo) * 0.14);
+      hLo = Math.max(0, hLo - hPad); hHi = Math.min(100, hHi + hPad);
+
+      const yT = v => mT + pH - ((v - tLo) / Math.max(0.5, tHi - tLo)) * pH;
+      const yH = v => mT + pH - ((v - hLo) / Math.max(1, hHi - hLo)) * pH;
+      const xOf = i => mL + (i / Math.max(1, valid.length - 1)) * pW;
+
+      // Ideal bantlar
+      ctx.fillStyle = 'rgba(254,215,170,0.32)';
+      ctx.fillRect(mL, yT(25), pW, yT(19) - yT(25));
+      ctx.fillStyle = 'rgba(191,219,254,0.28)';
+      ctx.fillRect(mL, yH(60), pW, yH(35) - yH(60));
+
+      // Grid & sol Y ticks (Sicaklik)
+      ctx.font = '11px system-ui, sans-serif';
+      niceTicks(tLo, tHi, 5).forEach(t => {
+        const y = yT(t);
+        ctx.strokeStyle = '#e2e8f0'; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(mL, y); ctx.lineTo(mL + pW, y); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#ea580c'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(t.toFixed(1), mL - 8, y);
+      });
+
+      // Sag Y ticks (Nem)
+      niceTicks(hLo, hHi, 5).forEach(h => {
+        const y = yH(h);
+        ctx.fillStyle = '#2563eb'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(Math.round(h), mL + pW + 8, y);
+      });
+
+      // X ticks
+      const xCount = Math.min(6, valid.length);
+      for (let k = 0; k < xCount; k++) {
+        const idx = xCount === 1 ? 0 : Math.round(k * (valid.length - 1) / (xCount - 1));
+        const x = xOf(idx);
+        ctx.strokeStyle = '#e2e8f0'; ctx.setLineDash([2, 3]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x, mT); ctx.lineTo(x, mT + pH); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#334155'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        ctx.fillText((valid[idx].time_str || '').slice(0, 8), x, mT + pH + 6);
+      }
+
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.1;
+      ctx.strokeRect(mL, mT, pW, pH);
+
+      // Sicaklik cizgisi
+      ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      valid.forEach((d, i) => {
+        const x = xOf(i), y = yT(d.temp_c);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Nem cizgisi (kesik-nokta)
+      ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2.3; ctx.setLineDash([8, 4, 2, 4]);
+      ctx.beginPath();
+      valid.forEach((d, i) => {
+        const x = xOf(i), y = yH(d.hum_pct);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Eksen etiketleri
+      ctx.save();
+      ctx.translate(15, mT + pH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#ea580c'; ctx.font = 'bold 11.5px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('Temperature (°C)', 0, 0);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(W - 14, mT + pH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#2563eb'; ctx.font = 'bold 11.5px system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('Relative Humidity (%)', 0, 0);
+      ctx.restore();
+
+      const last = valid[valid.length - 1];
+      document.getElementById('dhtLiveBadge').textContent =
+        `Son: ${last.temp_c.toFixed(1)} °C  |  ${last.hum_pct.toFixed(0)} % RH`;
+    }
+
+    function syncPresets(presets) {
+      if (!presets) return;
+      const key = JSON.stringify(presets);
+      if (key === lastPresetsKey) return;
+      lastPresetsKey = key;
+
+      document.getElementById('locList').innerHTML = (presets.locations || []).map(v => `<option value="${v}"></option>`).join('');
+      document.getElementById('setupList').innerHTML = (presets.setups || []).map(v => `<option value="${v}"></option>`).join('');
+      document.getElementById('notesList').innerHTML = (presets.notes || []).map(v => `<option value="${v}"></option>`).join('');
+
+      const curLoc = document.getElementById('recLoc').value;
+      document.getElementById('locChips').innerHTML = (presets.locations || []).slice(0, 6).map(v =>
+        `<span class="chip ${v === curLoc ? 'active' : ''}" onclick="document.getElementById('recLoc').value='${v.replace(/'/g, "\\'")}'; updatePreview(); syncChipActive();">${v}</span>`
+      ).join('');
+    }
+
+    function syncChipActive() {
+      const cur = document.getElementById('recLoc').value;
+      document.querySelectorAll('#locChips .chip').forEach(ch => {
+        ch.classList.toggle('active', ch.textContent === cur);
+      });
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch('/api/state');
+        const st = await res.json();
+
+        const cp = document.getElementById('connPill');
+        cp.textContent = st.connected ? ('USB Bağlı: ' + st.port) : ('Bağlı Değil: ' + (st.error || '...'));
+        cp.className = 'pill ' + (st.connected ? 'ok' : 'err');
+
+        isRecording = st.recording;
+        if (!idInitialized && !isRecording && st.next_id) {
+          document.getElementById('recId').value = st.next_id;
+          idInitialized = true;
+          updatePreview();
+        }
+        // Kayit yeni bittiyse (elle veya otomatik sure dolunca) siradaki ID'yi guncelle ve yeni PNG'yi goster
+        if (prevRecording && !isRecording) {
+          if (st.next_id) document.getElementById('recId').value = st.next_id;
+          updatePreview();
+          if (st.last_plot && st.last_plot !== lastKnownPlot) {
+            lastKnownPlot = st.last_plot;
+            showPlot(st.last_plot);
+          }
+        }
+        prevRecording = isRecording;
+
+        syncPresets(st.presets);
+
+        const rp = document.getElementById('recPill');
+        rp.textContent = st.recording ? (`● KAYIT: ${st.rec_rows} satır`) : 'Kayıt Kapalı';
+        rp.className = 'pill ' + (st.recording ? 'warn' : '');
+
+        const rt = document.getElementById('recTimer');
+        if (st.recording) {
+          rt.textContent = st.rec_target_sec > 0
+            ? `${fmtMMSS(st.rec_elapsed_sec)} / ${fmtMMSS(st.rec_target_sec)}`
+            : fmtMMSS(st.rec_elapsed_sec);
+          rt.className = 'pill warn';
+        } else {
+          rt.textContent = '00:00';
+          rt.className = 'pill';
+        }
+
+        const rb = document.getElementById('recBtn');
+        rb.textContent = st.recording ? '■ Kaydı Durdur' : '● Kaydı Başlat';
+        rb.className = st.recording ? 'danger' : 'good';
+        if (st.rec_file) {
+          document.getElementById('recInfo').textContent = `Aktif: data/trials/${st.rec_file} (${st.rec_rows} satır)`;
+        } else if (st.last_csv) {
+          document.getElementById('recInfo').textContent = `Son dosya: data/trials/${st.last_csv}`;
+        }
+
+        if (st.latest) {
+          const d = st.latest;
+          document.getElementById('stateCard').className = 'card state-' + d.state;
+          document.getElementById('mState').textContent = d.state + (d.muted ? ' (SESSİZ)' : '');
+          document.getElementById('mMode').textContent = 'Mod: ' + d.mode;
+          document.getElementById('mMq').textContent = `${d.mq_avg} (~${d.eco2_ppm} ppm)`;
+          const rStr = (d.rs_ratio !== undefined) ? d.rs_ratio.toFixed(2) : '--';
+          document.getElementById('mMqSub').textContent = `Ham: ${d.mq_raw} | Baz: ${d.baseline} | R: ${rStr}`;
+          document.getElementById('mTemp').textContent = d.temp_c !== null ? d.temp_c.toFixed(1) + ' °C' : '-- °C';
+          document.getElementById('mHum').textContent = d.hum_pct !== null ? d.hum_pct.toFixed(1) + ' %' : '-- %';
+          document.getElementById('mHumSub').textContent = d.mode === 'WINTER'
+            ? 'İdeal: 35–60 % (Kış [W]: <25% CRIT)'
+            : 'İdeal: 35–60 % (Normal: <30% CRIT)';
+          document.getElementById('mVent').textContent = fmtMMSS(d.vent_sec);
+          document.getElementById('mVentSub').textContent = `İyileşme: ${d.vent_drop_pct}% (Hedef ≥40%)`;
+        }
+
+        drawMQChart(st.history, st.warn_ratio, st.crit_ratio);
+        drawDHTChart(st.history);
+
+        const sel = document.getElementById('csvSelect');
+        const prev = sel.value;
+        sel.innerHTML = st.csv_files.length
+          ? st.csv_files.map(f => `<option value="${f}">${f}</option>`).join('')
+          : '<option value="">(Henüz CSV kaydı yok)</option>';
+        if (prev && st.csv_files.includes(prev)) sel.value = prev;
+
+        const cb = document.getElementById('consoleBox');
+        cb.textContent = st.console.join('\n') || 'Bekleniyor...';
+        cb.scrollTop = cb.scrollHeight;
+      } catch (e) {}
+    }
+
+    window.addEventListener('resize', poll);
+    updatePreview();
+    poll();
+    setInterval(poll, 1200);
+  </script>
+</body>
+</html>
